@@ -1,0 +1,68 @@
+@startuml use-case
+title Система управління автопарком — діаграма варіантів використання
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Диспетчер" as Dispatcher
+actor "Адміністратор" as Admin
+actor "Система /\nпланувальник" as Scheduler
+
+Admin -|> Dispatcher
+
+rectangle "Система управління автопарком" {
+  usecase "Увійти в систему" as UC_Login
+  usecase "Переглянути дашборд" as UC_Dashboard
+
+  usecase "Переглянути автомобілі\nта історію авто" as UC_ViewVehicles
+  usecase "Керувати автомобілями\n(марка, рік, VIN, стан)" as UC_ManageVehicles
+  usecase "Керувати водіями\n(ліцензія, стаж, медогляди)" as UC_ManageDrivers
+  usecase "Переглянути водіїв" as UC_ViewDrivers
+
+  usecase "Запланувати поїздку" as UC_CreateTrip
+  usecase "Перевірити правила поїздки\n(авто, стан, водій,\nпосвідчення, медогляд)" as UC_ValidateTrip
+  usecase "Розпочати / завершити /\nскасувати поїздку" as UC_TripStatus
+  usecase "Оновити пробіг авто" as UC_Mileage
+
+  usecase "Планувати ТО" as UC_PlanMaint
+  usecase "Розпочати / завершити ТО" as UC_DoMaint
+  usecase "Облік витрат\n(паливо, ремонт, інше)" as UC_Expenses
+  usecase "Створити витрату автоматично" as UC_AutoExpense
+  usecase "Керувати страховими полісами" as UC_Insurance
+
+  usecase "Переглянути сповіщення,\nпозначити прочитаними" as UC_ViewNotif
+  usecase "Перевірити необхідність ТО,\nстраховки, посвідчень,\nмедоглядів" as UC_Check
+  usecase "Сформувати звіти\n(завантаженість, витрати,\nаналітика) JSON/CSV" as UC_Reports
+
+  usecase "Керувати користувачами" as UC_Users
+  usecase "Змінити налаштування\nнагадувань" as UC_Settings
+}
+
+Dispatcher --> UC_Login
+Dispatcher --> UC_Dashboard
+Dispatcher --> UC_ViewVehicles
+Dispatcher --> UC_ViewDrivers
+Dispatcher --> UC_CreateTrip
+Dispatcher --> UC_TripStatus
+Dispatcher --> UC_PlanMaint
+Dispatcher --> UC_DoMaint
+Dispatcher --> UC_Expenses
+Dispatcher --> UC_ViewNotif
+Dispatcher --> UC_Check
+Dispatcher --> UC_Reports
+
+Admin --> UC_ManageVehicles
+Admin --> UC_ManageDrivers
+Admin --> UC_Insurance
+Admin --> UC_Users
+Admin --> UC_Settings
+
+Scheduler --> UC_Check
+
+UC_CreateTrip ..> UC_ValidateTrip : <<include>>
+UC_TripStatus ..> UC_Mileage : <<include>>
+UC_Mileage ..> UC_Check : <<extend>>
+UC_DoMaint ..> UC_AutoExpense : <<include>>
+UC_Insurance ..> UC_AutoExpense : <<include>>
+UC_ManageVehicles ..> UC_ViewVehicles : <<extend>>
+@enduml
