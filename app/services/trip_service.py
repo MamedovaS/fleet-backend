@@ -20,6 +20,13 @@ from app.repositories import DriverRepository, TripRepository, VehicleRepository
 from app.schemas.trip import TripComplete, TripCreate, TripUpdate
 
 
+def _naive_local(value: datetime) -> datetime:
+    """Normalise incoming datetimes: aware values are converted to local time."""
+    if value.tzinfo is not None:
+        value = value.astimezone().replace(tzinfo=None)
+    return value.replace(microsecond=0)
+
+
 class TripService:
     def __init__(
         self,
@@ -66,7 +73,7 @@ class TripService:
     # --- commands ----------------------------------------------------------
     def create(self, data: TripCreate) -> Trip:
         """GRASP Creator: TripService records trips, so it creates ``Trip`` objects."""
-        departure = data.departure_at.replace(tzinfo=None, microsecond=0)
+        departure = _naive_local(data.departure_at)
         self._validate(data.vehicle_id, data.driver_id, departure.date())
         trip = self._trips.add(
             Trip(
@@ -96,7 +103,7 @@ class TripService:
                 raise ConflictError("Змінювати можна лише заплановану поїздку")
         for key in ("departure_at", "return_at"):
             if key in changes:
-                changes[key] = changes[key].replace(tzinfo=None, microsecond=0)
+                changes[key] = _naive_local(changes[key])
         if {"vehicle_id", "driver_id", "departure_at"} & set(changes):
             self._validate(
                 changes.get("vehicle_id", trip.vehicle_id),
@@ -129,7 +136,7 @@ class TripService:
 
     def complete(self, trip_id: int, data: TripComplete) -> Trip:
         trip = self.get(trip_id)
-        return_at = data.return_at.replace(tzinfo=None, microsecond=0) if data.return_at else None
+        return_at = _naive_local(data.return_at) if data.return_at else None
         TripStateMachine(trip).complete(data.end_mileage, return_at)
         self._events.publish(
             TripCompleted(
