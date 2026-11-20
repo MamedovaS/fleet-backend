@@ -45,7 +45,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.cors_origins,
-    allow_credentials=True,
+    allow_credentials=False,  # JWT передається в заголовку Authorization, cookies не потрібні
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
