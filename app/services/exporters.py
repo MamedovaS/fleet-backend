@@ -40,6 +40,33 @@ class JsonExporter(ReportExporter):
         return ExportResult(json.dumps(result, ensure_ascii=False, default=str), "application/json")
 
 
+# Ukrainian column titles for CSV export (unknown keys are written as is).
+CSV_HEADERS_UA: dict[str, str] = {
+    "vehicle_id": "ID автомобіля",
+    "vehicle": "Автомобіль",
+    "driver_id": "ID водія",
+    "driver": "Водій",
+    "date": "Дата",
+    "route": "Маршрут",
+    "trips_count": "Рейсів",
+    "total_trips": "Усього рейсів",
+    "distance_km": "Пробіг, км",
+    "total_distance_km": "Пробіг, км",
+    "hours_in_use": "Годин у використанні",
+    "utilization_percent": "Завантаженість, %",
+    "avg_utilization_percent": "Середня завантаженість, %",
+    "avg_trip_distance_km": "Середня відстань рейсу, км",
+    "avg_trip_duration_hours": "Середня тривалість рейсу, год",
+    "fuel": "Паливо, грн",
+    "repair": "Ремонт, грн",
+    "insurance": "Страхування, грн",
+    "maintenance": "Техобслуговування, грн",
+    "other": "Інше, грн",
+    "total": "Разом, грн",
+    "cost_per_km": "Грн/км",
+}
+
+
 class CsvExporter(ReportExporter):
     """Writes every table returned by ``report.csv_tables`` as a CSV section.
 
@@ -60,7 +87,7 @@ class CsvExporter(ReportExporter):
                 writer.writerow(["(немає даних)"])
                 continue
             header = list(rows[0].keys())
-            writer.writerow(header)
+            writer.writerow([CSV_HEADERS_UA.get(h, h) for h in header])
             for row in rows:
                 writer.writerow(["" if row.get(h) is None else row.get(h) for h in header])
         filename = f"{report.name}_{period['date_from']}_{period['date_to']}.csv"
