@@ -78,6 +78,7 @@ def test_insurance_creation_creates_expense(client, admin, make_vehicle):
     assert r.json()["vehicle"]["id"] == v["id"]
     expenses = client.get(f"{API}/expenses?category=insurance", headers=admin).json()
     assert len(expenses) == 1 and expenses[0]["amount"] == 2100
+    assert expenses[0]["description"] == "Страховка ОСЦПВ №ЕР-123 (ARX)"
 
 
 def test_vehicle_history(client, dispatcher, make_vehicle, make_trip):

@@ -127,9 +127,9 @@ class InsuranceExpiringChecker(NotificationChecker):
                 NotificationCandidate(
                     type=NotificationType.INSURANCE_EXPIRING,
                     severity=severity_for(days),
-                    title=f"Страховка {policy.policy_type.value}: {vehicle.display_name}",
+                    title=f"Страховка {policy.policy_type.label}: {vehicle.display_name}",
                     message=(
-                        f"Поліс {policy.policy_type.value} №{policy.policy_number} ({policy.provider}) "
+                        f"Поліс {policy.policy_type.label} №{policy.policy_number} ({policy.provider}) "
                         f"діє до {policy.end_date:%d.%m.%Y} — {describe_days(days)}. Потрібно продовжити."
                     ),
                     entity_type="vehicle",

@@ -94,7 +94,7 @@ class InsuranceService:
                 vehicle_id=policy.vehicle_id,
                 cost=policy.cost,
                 start_date=policy.start_date,
-                description=f"Страховка {policy.policy_type.value} №{policy.policy_number} ({policy.provider})",
+                description=f"Страховка {policy.policy_type.label} №{policy.policy_number} ({policy.provider})",
             )
         )
         self._session.commit()
