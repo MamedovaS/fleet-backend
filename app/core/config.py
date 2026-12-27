@@ -19,6 +19,7 @@ class AppConfig(BaseSettings):
     secret_key: str = "change-me-in-production-fleet-secret-key"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 12
+    bcrypt_rounds: int = 12
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     seed_demo_data: bool = True
     enable_scheduler: bool = True
