@@ -54,12 +54,21 @@ def severity_for(days_left: int) -> Severity:
     return Severity.INFO
 
 
+def plural_days(n: int) -> str:
+    n = abs(n)
+    if n % 10 == 1 and n % 100 != 11:
+        return f"{n} день"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return f"{n} дні"
+    return f"{n} днів"
+
+
 def describe_days(days_left: int) -> str:
     if days_left < 0:
-        return f"прострочено на {-days_left} дн."
+        return f"прострочено на {plural_days(days_left)}"
     if days_left == 0:
         return "спливає сьогодні"
-    return f"залишилось {days_left} дн."
+    return f"залишилось {plural_days(days_left)}"
 
 
 class NotificationChecker(ABC):
