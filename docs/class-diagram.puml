@@ -1,0 +1,304 @@
+@startuml class-diagram
+title Система управління автопарком — діаграма класів
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Domain model (app/models)" {
+  enum VehicleStatus { available\n in_trip\n maintenance\n decommissioned }
+  enum TripStatus { planned\n in_progress\n completed\n cancelled }
+  enum UserRole { admin\n dispatcher }
+
+  class User {
+    id: int
+    username: str
+    full_name: str
+    password_hash: str
+    role: UserRole
+    is_active: bool
+  }
+  class Vehicle {
+    id: int
+    make: str
+    model: str
+    year: int
+    vin: str
+    license_plate: str
+    fuel_type: FuelType
+    technical_condition: TechnicalCondition
+    status: VehicleStatus
+    mileage: int
+    fuel_consumption: float
+    purchase_date: date
+    --
+    display_name: str
+    is_operational: bool
+  }
+  class Driver {
+    id: int
+    full_name: str
+    phone: str
+    license_number: str
+    license_categories: str
+    license_expiry: date
+    experience_years: int
+    medical_check_date: date
+    medical_check_expiry: date
+    status: DriverStatus
+    --
+    license_valid_on(day): bool
+    medical_valid_on(day): bool
+  }
+  class Trip {
+    id: int
+    departure_at: datetime
+    return_at: datetime
+    route_from: str
+    route_to: str
+    purpose: str
+    start_mileage: int
+    end_mileage: int
+    status: TripStatus
+    --
+    distance_km: int
+    duration_hours: float
+  }
+  class MaintenanceRecord {
+    id: int
+    type: MaintenanceType
+    scheduled_date: date
+    completed_date: date
+    mileage_at_service: int
+    cost: float
+    status: MaintenanceStatus
+    service_provider: str
+  }
+  class Expense {
+    id: int
+    category: ExpenseCategory
+    amount: float
+    date: date
+    liters: float
+    odometer: int
+  }
+  class InsurancePolicy {
+    id: int
+    provider: str
+    policy_number: str
+    policy_type: OSAGO|KASKO
+    start_date: date
+    end_date: date
+    cost: float
+  }
+  class Notification {
+    id: int
+    type: NotificationType
+    severity: Severity
+    title: str
+    message: str
+    entity_type: str
+    entity_id: int
+    due_date: date
+    is_read: bool
+    created_at: datetime
+  }
+  class AppSetting {
+    key: str
+    value: str
+  }
+
+  Vehicle "1" *-- "0..*" Trip
+  Driver "1" *-- "0..*" Trip
+  Vehicle "1" *-- "0..*" MaintenanceRecord
+  Vehicle "1" *-- "0..*" Expense
+  Vehicle "1" *-- "0..*" InsurancePolicy
+  User --> UserRole
+  Vehicle --> VehicleStatus
+  Trip --> TripStatus
+}
+
+package "State (app/domain/trip_states.py)" {
+  class TripStateMachine {
+    trip: Trip
+    start(now)
+    complete(end_mileage, return_at)
+    cancel()
+    transition_to(state)
+  }
+  abstract class TripState {
+    status: TripStatus
+    start(machine, now)
+    complete(machine, end_mileage, return_at)
+    cancel(machine)
+  }
+  class PlannedState
+  class InProgressState
+  class CompletedState
+  class CancelledState
+  TripStateMachine o-- TripState
+  TripStateMachine --> Trip
+  TripState <|-- PlannedState
+  TripState <|-- InProgressState
+  TripState <|-- CompletedState
+  TripState <|-- CancelledState
+}
+
+package "Chain of Responsibility (app/domain/trip_validation.py)" {
+  abstract class TripValidator {
+    -next: TripValidator
+    set_next(h): TripValidator
+    validate(ctx)
+    {abstract} check(ctx)
+  }
+  class VehicleAvailableValidator
+  class VehicleConditionValidator
+  class DriverActiveValidator
+  class DriverLicenseValidator
+  class DriverMedicalValidator
+  class NoActiveTripValidator
+  TripValidator o-- TripValidator : next
+  TripValidator <|-- VehicleAvailableValidator
+  TripValidator <|-- VehicleConditionValidator
+  TripValidator <|-- DriverActiveValidator
+  TripValidator <|-- DriverLicenseValidator
+  TripValidator <|-- DriverMedicalValidator
+  TripValidator <|-- NoActiveTripValidator
+}
+
+package "Observer (app/domain/events.py, app/services/event_handlers.py)" {
+  class EventBus {
+    subscribe(event_type, handler)
+    publish(event)
+  }
+  abstract class DomainEvent
+  class TripCompleted
+  class MaintenanceCompleted
+  class InsurancePolicyCreated
+  class ExpenseRecorder
+  class VehicleMileageUpdater
+  class MileageServiceMonitor
+  class ServiceNotificationResolver
+  DomainEvent <|-- TripCompleted
+  DomainEvent <|-- MaintenanceCompleted
+  DomainEvent <|-- InsurancePolicyCreated
+  EventBus o-- "*" ExpenseRecorder
+  EventBus o-- "*" VehicleMileageUpdater
+  EventBus o-- "*" MileageServiceMonitor
+  EventBus o-- "*" ServiceNotificationResolver
+  EventBus ..> DomainEvent
+}
+
+package "Strategy + Composite (app/services/notifications)" {
+  interface NotificationChecker {
+    check(settings, today): list
+  }
+  class MaintenanceDueChecker
+  class InsuranceExpiringChecker
+  class LicenseExpiringChecker
+  class MedicalCheckChecker
+  class MileageServiceChecker
+  class CompositeNotificationChecker {
+    children: list<NotificationChecker>
+    add(checker)
+  }
+  class NotificationService {
+    run_checks(): int
+    save_candidates(list): int
+  }
+  NotificationChecker <|.. MaintenanceDueChecker
+  NotificationChecker <|.. InsuranceExpiringChecker
+  NotificationChecker <|.. LicenseExpiringChecker
+  NotificationChecker <|.. MedicalCheckChecker
+  NotificationChecker <|.. MileageServiceChecker
+  NotificationChecker <|.. CompositeNotificationChecker
+  CompositeNotificationChecker o-- "*" NotificationChecker
+  NotificationService --> NotificationChecker
+  NotificationService ..> Notification : creates
+  MileageServiceMonitor --> MileageServiceChecker
+}
+
+package "Singleton (app/services/settings_service.py)" {
+  class SettingsProvider <<singleton>> {
+    -_instance
+    -_cache
+    get(session): SettingsOut
+    update(session, data)
+    invalidate()
+  }
+  SettingsProvider ..> AppSetting
+  NotificationService --> SettingsProvider
+}
+
+package "Template Method + Factory (app/services/reports)" {
+  abstract class BaseReport {
+    generate(date_from, date_to): dict
+    resolve_period()
+    {abstract} collect(period)
+    {abstract} aggregate(data, period)
+    {abstract} summarize(data, sections, period)
+    csv_tables(result)
+  }
+  class UtilizationReport
+  class CostsReport
+  class UsageAnalyticsReport
+  class ReportFactory {
+    register(cls)
+    create(name, session): BaseReport
+  }
+  BaseReport <|-- UtilizationReport
+  BaseReport <|-- CostsReport
+  BaseReport <|-- UsageAnalyticsReport
+  ReportFactory ..> BaseReport : creates
+}
+
+package "Export Strategy (app/services/exporters.py)" {
+  interface ReportExporter {
+    export(report, result): ExportResult
+  }
+  class JsonExporter
+  class CsvExporter
+  class ExporterFactory {
+    create(fmt): ReportExporter
+  }
+  ReportExporter <|.. JsonExporter
+  ReportExporter <|.. CsvExporter
+  ExporterFactory ..> ReportExporter : creates
+}
+
+package "Services & Facade (app/services)" {
+  class TripService
+  class MaintenanceService
+  class InsuranceService
+  class ReportService
+  class DashboardFacade {
+    overview(): dict
+  }
+  TripService --> TripValidator
+  TripService ..> TripStateMachine
+  TripService --> EventBus
+  MaintenanceService --> EventBus
+  InsuranceService --> EventBus
+  ReportService ..> ReportFactory
+  ReportService ..> ExporterFactory
+  DashboardFacade --> NotificationService
+}
+
+package "Repositories (app/repositories)" {
+  class "BaseRepository<T>" as BaseRepository {
+    get(id), list(stmt), add(e), update(e, data), delete(e), query(): QueryBuilder
+  }
+  class QueryBuilder <<builder>> {
+    where_eq(col, v)
+    search(cols, term)
+    date_range(col, from, to)
+    order_by(...)
+    build(): Select
+  }
+  class VehicleRepository
+  class TripRepository
+  BaseRepository <|-- VehicleRepository
+  BaseRepository <|-- TripRepository
+  BaseRepository ..> QueryBuilder
+  TripService --> TripRepository
+  DashboardFacade --> VehicleRepository
+}
+@enduml
