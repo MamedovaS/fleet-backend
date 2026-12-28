@@ -20,7 +20,7 @@ class AppConfig(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 12
     bcrypt_rounds: int = 12
-    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    cors_origins: list[str] = ["*"]
     seed_demo_data: bool = True
     enable_scheduler: bool = True
     notification_check_interval_seconds: int = 3600
