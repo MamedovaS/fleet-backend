@@ -83,3 +83,8 @@ class Severity(StrEnum):
 class PolicyType(StrEnum):
     OSAGO = "OSAGO"
     KASKO = "KASKO"
+
+    @property
+    def label(self) -> str:
+        """Ukrainian name used in generated texts (expense descriptions, notifications)."""
+        return {"OSAGO": "ОСЦПВ", "KASKO": "КАСКО"}[self.value]

@@ -377,7 +377,7 @@ def seed_demo_data(session: Session, today: date | None = None) -> None:
     for p in policies:
         expenses.append(Expense(vehicle_id=p.vehicle_id, category=ExpenseCategory.INSURANCE, amount=p.cost,
                                 date=p.start_date,
-                                description=f"Страховка {p.policy_type.value} №{p.policy_number} ({p.provider})"))
+                                description=f"Страховка {p.policy_type.label} №{p.policy_number} ({p.provider})"))
 
     session.add_all(expenses)
     session.commit()

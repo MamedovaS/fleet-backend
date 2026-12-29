@@ -69,6 +69,7 @@ def test_reports_csv(client, dispatcher, trip_data, name):
     assert "attachment" in r.headers["content-disposition"]
     assert ".csv" in r.headers["content-disposition"]
     assert len(r.text.splitlines()) > 3
+    assert "_id" not in r.text and "total" not in r.text  # column titles are in Ukrainian
 
 
 def test_report_errors(client, dispatcher):
